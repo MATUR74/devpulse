@@ -17,9 +17,15 @@ dist-ssr
 # Локальные секреты — никогда не коммитить
 .env
 .env.*
+.dev.vars
+.dev.vars.*
 webhook-secret-local.txt
 !.env.example
+!.dev.vars.example
 *.local
+
+# Внутренние рабочие документы — не коммитить
+prompts/
 
 # Editor directories and files
 .vscode/*

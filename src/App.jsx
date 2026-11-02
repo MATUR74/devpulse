@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
   Code2, GitBranch, Cloud, BrainCircuit, 
   Flame, Terminal, Zap, CheckCircle2, AlertCircle, 
@@ -6,7 +6,8 @@ import {
   CircleDot, GitPullRequest
 } from 'lucide-react';
 
-const API_URL = 'https://devpulse-api.cryonics-fx.workers.dev/api';
+// Локально можно указать VITE_API_URL=/api (см. vite.config.js — прокси на wrangler dev).
+const API_URL = (import.meta.env.VITE_API_URL || 'https://devpulse-api.cryonics-fx.workers.dev/api').replace(/\/+$/, '');
 
 const INITIAL_DATA = {
   user: { name: "MATUR 74", role: "AI Integrator" },
@@ -54,7 +55,7 @@ export default function DevPulseBento() {
   const [rules, setRules] = useState([]);
   const [newRule, setNewRule] = useState('');
 
-  const apiFetch = async (path, options = {}) => {
+  const apiFetch = useCallback(async (path, options = {}) => {
     const headers = { ...options.headers, 'x-auth-password': authPassword };
     const res = await fetch(`${API_URL}${path}`, { ...options, headers });
     if (res.status === 401) {
@@ -64,7 +65,7 @@ export default function DevPulseBento() {
       throw new Error("Unauthorized");
     }
     return res;
-  };
+  }, [authPassword]);
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -111,7 +112,7 @@ export default function DevPulseBento() {
     fetchData();
     const interval = setInterval(fetchData, 5000);
     return () => clearInterval(interval);
-  }, [authPassword]);
+  }, [authPassword, apiFetch]);
 
   const handleTerminalSubmit = async (e) => {
     if (e.key === 'Enter' && terminalInput.trim() !== '') {
@@ -125,7 +126,7 @@ export default function DevPulseBento() {
             // МГНОВЕННЫЙ ОТВЕТ: добавляем лог сразу сверху
             setLogs((prev) => [{ id: Date.now(), time: 'Just now', source: data.source || 'DeepSeek', text: data.message, type: 'agent' }, ...prev]);
           }
-        } catch (_) { /* если ответ не JSON, просто игнорируем (ответ придет через polling) */ }
+        } catch { /* если ответ не JSON, просто игнорируем (ответ придет через polling) */ }
       } catch (error) { console.error(error); }
     }
   };
@@ -138,17 +139,17 @@ export default function DevPulseBento() {
 
   const openLogsModal = async () => {
     setIsLogsOpen(true);
-    try { const res = await apiFetch('/full-logs'); const data = await res.json(); setFullLogs(Array.isArray(data) ? data : []); } catch (e) { setFullLogs([]); }
+    try { const res = await apiFetch('/full-logs'); const data = await res.json(); setFullLogs(Array.isArray(data) ? data : []); } catch { setFullLogs([]); }
   };
 
   const openReposModal = async () => {
     setIsReposOpen(true);
-    try { const res = await apiFetch('/repos'); const data = await res.json(); setRepos(Array.isArray(data) ? data : []); } catch (e) { setRepos([]); }
+    try { const res = await apiFetch('/repos'); const data = await res.json(); setRepos(Array.isArray(data) ? data : []); } catch { setRepos([]); }
   };
 
   const openRulesModal = async () => {
     setIsRulesOpen(true);
-    try { const res = await apiFetch('/rules'); const data = await res.json(); setRules(Array.isArray(data) ? data : []); } catch (e) { setRules([]); }
+    try { const res = await apiFetch('/rules'); const data = await res.json(); setRules(Array.isArray(data) ? data : []); } catch { setRules([]); }
   };
 
   const handleSaveRule = async () => {
@@ -458,8 +459,8 @@ export default function DevPulseBento() {
               <div className="space-y-3 font-mono text-sm break-words whitespace-pre-wrap">
                 {logs.map((task) => (
                   <div key={task.id} className="flex items-start gap-3 group animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <span className="text-zinc-600 shrink-0">{task.time}</span>
-                    <span className={`shrink-0 ${task.type === 'agent' ? 'text-indigo-400 font-bold' : 'text-cyan-500'}`}>[{task.source.toLowerCase()}]</span>
+                    <span className="text-zinc-600 shrink-0">{task.time || '--:--'}</span>
+                    <span className={`shrink-0 ${task.type === 'agent' ? 'text-indigo-400 font-bold' : 'text-cyan-500'}`}>[{String(task.source || 'system').toLowerCase()}]</span>
                     <span className={`group-hover:text-white transition-colors ${task.type === 'agent' ? 'text-indigo-200' : 'text-zinc-300'}`}>{task.text}</span>
                   </div>
                 ))}

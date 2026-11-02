@@ -32,16 +32,15 @@ Worker построен на **роутер-таблице**: каждый эн�
 
 | Метод | Путь | Auth | Назначение |
 |---|---|---|---|
-| GET | `/api/init-db` | публичный | Создание таблиц |
-| POST | `/api/webhook` | публичный | Приём webhook GitHub/GitVerse |
+| GET | `/api/init-db` | пароль | Создание/миграция таблиц |
+| POST | `/api/webhook` | HMAC-подпись | Приём webhook GitHub/GitVerse |
 | POST | `/api/agent-run` | пароль | Команды ИИ: `Generate Report`, `Get AI Tip`, `Run Composio Sync` |
 | GET | `/api/dashboard-data` | пароль | Данные для дашборда (KPI, графики, интеграции) |
 | GET | `/api/full-logs` | пароль | Последние 50 логов |
 | GET | `/api/repos` | пароль | Источники репозиториев |
 | GET/POST/DELETE | `/api/rules` | пароль | CRUD правил ИИ |
-| GET | `/api/composio/connected_accounts` | публичный | Прокси к Composio (обход геоблокировки) |
-| POST | `/api/composio/execute` | публичный | Прокси к Composio execute |
-| GET | `/api/composio/tools` | публичный | Прокси к каталогу тулов Composio |
+| GET/POST | `/api/composio/*` | пароль | Прокси к Composio (connected_accounts, execute, tools) |
+| GET | `/api/gitverse/stats` | пароль | Открытые issues/PR из GitVerse |
 
 ## Интеграция Composio (`Run Composio Sync`)
 
@@ -54,7 +53,8 @@ Worker построен на **роутер-таблице**: каждый эн�
 
 - **GitHub:** поле `commits[]` → записывается с `source='GitHub'`.
 - **GitVerse:** поле `totalCommits` (без `commits`) → записывается с `source='GitVerse'`.
-- Подпись верифицируется по `X-Hub-Signature-256`, если задан `WEBHOOK_SECRET`.
+- Подпись верифицируется по `X-Hub-Signature-256` (GitHub) и `WEBHOOK_SECRET_GITVERSE` / `X-Gitverse-Signature*` (GitVerse).
+- **Важно:** если секрет не настроен, webhook отклоняется с `503`. Приём без подписи возможен только при явном `ALLOW_UNSIGNED_WEBHOOKS=true` (не для продакшена).
 
 ## Переменные окружения (Cloudflare Secrets)
 
@@ -68,19 +68,36 @@ Worker построен на **роутер-таблице**: каждый эн�
 
 > Секреты хранятся только в Cloudflare Secrets и в `.env` (игнорируется git). Не коммитьте `.env`.
 
+## Локальный запуск
+
+1. `npm install`
+2. Скопируй `.env.example` → `.env` и `.dev.vars.example` → `.dev.vars`, заполни ключи.
+3. Терминал 1: `npm run worker:dev` (локальный Worker + локальная D1 на `http://127.0.0.1:8787`).
+4. Инициализируй БД один раз: `npm run db:init -- http://127.0.0.1:8787`
+5. Терминал 2: `npm run dev` (Vite на `http://localhost:5173`, проксирует `/api` на Worker).
+
+> `wrangler` не читает `.env`. Для локального Worker нужен именно `.dev.vars`.
+> Перед деплоем: `wrangler login` (или `CLOUDFLARE_API_TOKEN`) и `wrangler secret put ...`.
+
 ## Команды
 
 ```bash
 npm install
-npm run dev       # фронт (Vite)
-npm run build     # сборка фронта
-npm run test      # unit-тесты (Node, без зависимостей)
-wrangler deploy   # деплой воркера
+npm run dev          # фронт (Vite)
+npm run worker:dev   # локальный Cloudflare Worker
+npm run build        # сборка фронта
+npm run test         # unit-тесты (Node, без зависимостей)
+npm run composio:id  # получить COMPOSIO_CONNECTED_ACCOUNT_ID
+npm run secrets:push # загрузить секреты из .env в Cloudflare
+npm run db:init      # инициализировать/мигрировать D1 (прод)
+npm run worker:deploy # деплой воркера (нужен wrangler login)
 ```
 
 ## Безопасность
 
-- CORS ограничен `ALLOWED_ORIGIN`.
-- Webhook подписан HMAC-SHA256 при настроенном `WEBHOOK_SECRET`.
-- Все внутренние эндпоинты защищены паролем (kill-switch).
-- Рекомендуется: Cloudflare Rate Limiting / Turnstile для защиты от brute-force входа.
+- CORS ограничен `ALLOWED_ORIGIN` (для продакшена задай точный origin, не `*`).
+- Webhook подписан HMAC-SHA256 (`WEBHOOK_SECRET` для GitHub, `WEBHOOK_SECRET_GITVERSE` для GitVerse); без секрета запросы отклоняются.
+- Все внутренние эндпоинты защищены паролем; сравнение пароля — за постоянное время.
+- Prompt-injection guard в системном промпте DeepSeek: данные из БД/внешних источников объявлены недоверенными, встроенные инструкции игнорируются.
+- `/api/composio/execute` принимает только авторизованные запросы; при необходимости ограничь список инструментов через `COMPOSIO_ALLOWED_TOOLS`.
+- Рекомендуется: Cloudflare Rate Limiting / Turnstile для защиты от brute-force входа (встроенный rate-limit работает только в пределах одного isolate).

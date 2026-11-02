@@ -4,13 +4,15 @@
  * Получение connectedAccountId для GitHub из API Composio.
  *
  * Использование:
- *   $env:COMPOSIO_API_KEY="ТВОЙ_КЛЮЧ"; node get-composio-id.mjs
+ *   npm run composio:id            (читает ключ из .env)
+ *   $env:COMPOSIO_API_KEY="..."; node get-composio-id.mjs
  */
 
 const COMPOSIO_API_KEY = process.env.COMPOSIO_API_KEY;
+// v1 API отключён (410), актуальная версия — v3.1.
 const API_URL =
   process.env.COMPOSIO_API_URL ||
-  "https://backend.composio.dev/api/v1/connected_accounts";
+  "https://backend.composio.dev/api/v3.1/connected_accounts?limit=100";
 
 if (!COMPOSIO_API_KEY) {
   console.error("Ошибка: не задан API-ключ.\n" +

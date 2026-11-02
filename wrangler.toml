@@ -15,4 +15,16 @@ COMPOSIO_TOOL_ISSUES = "GITHUB_LIST_ISSUES_ASSIGNED_TO_THE_AUTHENTICATED_USER"
 COMPOSIO_TOOL_PR_SEARCH = "GITHUB_SEARCH_ISSUES_AND_PULL_REQUESTS"
 GITVERSE_API_BASE = "https://api.gitverse.ru"
 GITVERSE_REPO = "MATUR74/DevPulse"
-# STRICT_WEBHOOK = "true"  ← зарезервировано; сейчас строго: секрет настроен -> подпись обязательна
+# Webhook по умолчанию требует настроенный секрет. Для отладки можно временно:
+# ALLOW_UNSIGNED_WEBHOOKS = "true"
+
+[observability]
+enabled = true
+
+# Секреты НЕ хранятся в этом файле. Задай их через:
+#   wrangler secret put AUTH_PASSWORD
+#   wrangler secret put DEEPSEEK_API_KEY
+#   wrangler secret put COMPOSIO_API_KEY
+#   wrangler secret put GITVERSE_API_TOKEN
+#   wrangler secret put WEBHOOK_SECRET
+#   wrangler secret put WEBHOOK_SECRET_GITVERSE

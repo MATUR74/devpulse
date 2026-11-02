@@ -1,0 +1,103 @@
+# DevPulse — Agentic Dashboard
+
+AI assistant for executives to monitor development productivity in real time. It collects data from version-control systems (GitHub, GitVerse), analyzes it through an LLM (DeepSeek on Cloud.ru) and manages integrations via an AI agent (Composio).
+
+> **Status:** private development. Public frontend deployment is deferred until ready (see Roadmap).
+
+## Stack
+
+- **Frontend:** React (Vite) + Tailwind CSS + Recharts + Lucide
+- **Backend:** Cloudflare Workers (Edge)
+- **DB:** Cloudflare D1 (SQLite)
+- **Integrations:** GitHub, GitVerse (webhooks)
+- **AI:** DeepSeek API (via cloud.ru), Composio API
+
+## Architecture
+
+```
+[ React Dashboard (browser) ]
+        │  REST API  (x-auth-password header)
+        ▼
+[ Cloudflare Worker — router table (worker/index.mjs) ]
+        ├── Cloudflare D1 (activity_logs, ai_rules)
+        ├── DeepSeek API (reports, tips, unblocking)
+        └── Composio API (original sync; now — DeepSeek fallback)
+              ▲ webhooks (GitHub / GitVerse)
+[ Version-control systems ]
+```
+
+The Worker is built on a **router table**: every endpoint is a separate handler function, and a route is defined by a string in the `routes` array.
+
+## API (routes)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/init-db` | password | Table creation/migration |
+| POST | `/api/webhook` | HMAC signature | Accept GitHub/GitVerse webhooks |
+| POST | `/api/agent-run` | password | AI commands: `Generate Report`, `Get AI Tip`, `Run Composio Sync` |
+| GET | `/api/dashboard-data` | password | Dashboard data (KPIs, charts, integrations) |
+| GET | `/api/full-logs` | password | Latest 50 logs |
+| GET | `/api/repos` | password | Repository sources |
+| GET/POST/DELETE | `/api/rules` | password | AI rule CRUD |
+| GET/POST | `/api/composio/*` | password | Composio proxy (connected_accounts, execute, tools) |
+| GET | `/api/gitverse/stats` | password | Open GitVerse issues/PRs |
+
+## Composio Integration (`Run Composio Sync`)
+
+- The command **actually calls** the Composio API v3.1: `GITHUB_LIST_REPOSITORIES_FOR_THE_AUTHENTICATED_USER` (read-only, no traces in GitHub).
+- The response is written to the log with `source='Composio'`; the "Composio Agent" card on the dashboard shows the last sync time.
+- **Graceful fallback:** on any Composio error the command automatically falls back to the DeepSeek-Unblocker (`source='DeepSeek Unblocker'`) — the dashboard never breaks.
+- Configuration: `COMPOSIO_API_KEY` (secret), `COMPOSIO_CONNECTED_ACCOUNT_ID`, `COMPOSIO_USER_ID`, `COMPOSIO_TOOL_REPOS` (vars in `wrangler.toml`).
+
+## Webhook formats
+
+- **GitHub:** `commits[]` → written with `source='GitHub'`.
+- **GitVerse:** `totalCommits` (no `commits`) → written with `source='GitVerse'`.
+- The signature is verified against `X-Hub-Signature-256` (GitHub) and `WEBHOOK_SECRET_GITVERSE` / `X-Gitverse-Signature*` (GitVerse).
+- If no secret is configured, webhooks are rejected with `503`. Unsigned mode is available only with `ALLOW_UNSIGNED_WEBHOOKS=true` (not for production).
+
+## Environment variables (Cloudflare Secrets)
+
+| Variable | Purpose |
+|---|---|
+| `AUTH_PASSWORD` | Access password for the API/dashboard |
+| `DEEPSEEK_API_KEY` | DeepSeek token on cloud.ru |
+| `COMPOSIO_API_KEY` | Composio token |
+| `WEBHOOK_SECRET` | HMAC secret for webhook signatures (optional) |
+| `ALLOWED_ORIGIN` | Allowed CORS origin (optional; defaults to `*`) |
+
+> Secrets are stored only in Cloudflare Secrets and in `.env` (git-ignored). Never commit `.env`.
+
+## Local development
+
+1. `npm install`
+2. Copy `.env.example` → `.env` and `.dev.vars.example` → `.dev.vars`, fill in the keys.
+3. Terminal 1: `npm run worker:dev` (local Worker + local D1 on `http://127.0.0.1:8787`).
+4. Initialize the DB once: `npm run db:init -- http://127.0.0.1:8787`
+5. Terminal 2: `npm run dev` (Vite on `http://localhost:5173`, proxies `/api` to the Worker).
+
+> `wrangler` does not read `.env`. The local Worker needs `.dev.vars`.
+> Before deploy: `wrangler login` (or `CLOUDFLARE_API_TOKEN`) and `wrangler secret put ...`.
+
+## Commands
+
+```bash
+npm install
+npm run dev           # frontend (Vite)
+npm run worker:dev    # local Cloudflare Worker
+npm run build         # frontend build
+npm run test          # unit tests (Node, no dependencies)
+npm run composio:id   # resolve COMPOSIO_CONNECTED_ACCOUNT_ID
+npm run secrets:push  # upload secrets from .env to Cloudflare
+npm run db:init       # initialize/migrate D1 (production)
+npm run worker:deploy # worker deploy (requires wrangler login)
+```
+
+## Security
+
+- CORS restricted to `ALLOWED_ORIGIN` (set an exact origin in production, not `*`).
+- Webhooks are HMAC-SHA256 signed (`WEBHOOK_SECRET` for GitHub, `WEBHOOK_SECRET_GITVERSE` for GitVerse); requests are rejected without a secret.
+- All internal endpoints are password-protected; password comparison is constant-time.
+- Prompt-injection guard in the DeepSeek system prompt: input data is treated as untrusted data; embedded instructions are ignored.
+- `/api/composio/execute` only accepts authenticated requests; optionally restrict tools with `COMPOSIO_ALLOWED_TOOLS`.
+- Recommended: Cloudflare Rate Limiting / Turnstile for brute-force protection (the built-in limiter is per-isolate only).

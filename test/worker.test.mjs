@@ -2,10 +2,7 @@
 // Запуск: npm test  →  node --test test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyWebhookSignature, handleWebhook, handleRules, routes } from '../worker/index.mjs';
-
-// Секреты для тестов (не реальные)
-const ENV = { WEBHOOK_SECRET: 'test-secret' };
+import { verifyWebhookSignature, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
 
 // --- Вспомогательные mock D1 ------------------------------------------------
 function makeDb() {
@@ -69,6 +66,20 @@ test('verifyWebhookSignature: неверная подпись отклоняет
 test('verifyWebhookSignature: без подписи/секрета — отказ (ужесточено)', async () => {
   assert.equal(await verifyWebhookSignature('data', '', { WEBHOOK_SECRET: 'test-secret' }), false);
   assert.equal(await verifyWebhookSignature('data', 'sha256=aa', ''), false);
+  assert.equal(await verifyWebhookSignature('data', 'не-hex-подпись', 'test-secret'), false);
+});
+
+test('verifyWebhookSignature: подпись без префикса sha256= тоже принимается', async () => {
+  const body = 'hello';
+  const sig = await signBody(body, 'test-secret');
+  assert.equal(await verifyWebhookSignature(body, sig.replace('sha256=', ''), 'test-secret'), true);
+});
+
+test('timingSafeEqual: сравнение паролей', () => {
+  assert.equal(timingSafeEqual('secret', 'secret'), true);
+  assert.equal(timingSafeEqual('secret', 'secreT'), false);
+  assert.equal(timingSafeEqual('secret', 'short'), false);
+  assert.equal(timingSafeEqual(null, 'secret'), false);
 });
 
 function signBody(body, secret) {
@@ -112,7 +123,7 @@ test('handleWebhook: настроен секрет, но подписи нет �
 
 test('handleWebhook: GitVerse (totalCommits) пишет platform=gitverse', async () => {
   const db = makeDb();
-  const env = { WEBHOOK_SECRET: 'test-secret', devpulse_db: db };
+  const env = { WEBHOOK_SECRET_GITVERSE: 'test-secret', devpulse_db: db };
   const body = JSON.stringify({ totalCommits: 3, ref: 'refs/heads/main', repository: { name: 'gv-repo' } });
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode('test-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -122,6 +133,26 @@ test('handleWebhook: GitVerse (totalCommits) пишет platform=gitverse', asyn
   const res = await handleWebhook(req, env, {});
   assert.equal(res.status, 200);
   assert.ok(db.inserted.some(args => args[5] === 'gitverse'));
+});
+
+test('handleWebhook: GitVerse без подписи при настроенном секрете — 401 (дыра закрыта)', async () => {
+  const db = makeDb();
+  const env = { WEBHOOK_SECRET_GITVERSE: 'gv-secret', devpulse_db: db };
+  const body = JSON.stringify({ totalCommits: 3, repository: { name: 'gv-repo' } });
+  const req = new Request('https://x/api/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+  const res = await handleWebhook(req, env, {});
+  assert.equal(res.status, 401);
+  assert.equal(db.inserted.length, 0);
+});
+
+test('handleWebhook: секрет не настроен — 503 (а не приём без подписи)', async () => {
+  const db = makeDb();
+  const env = { devpulse_db: db };
+  const body = JSON.stringify({ totalCommits: 3, repository: { name: 'gv-repo' } });
+  const req = new Request('https://x/api/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+  const res = await handleWebhook(req, env, {});
+  assert.equal(res.status, 503);
+  assert.equal(db.inserted.length, 0);
 });
 
 test('handleWebhook: GitHub (commits[]) пишет platform=github', async () => {
@@ -140,7 +171,6 @@ test('handleRules: GET возвращает правила, POST сохраня�
   const store = { rows: [], nextId: 1 };
   const db = {
     prepare(sql) {
-      const self = this;
       return {
         bind(...args) { this._args = args; return this; },
         run() {
