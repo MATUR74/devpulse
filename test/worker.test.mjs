@@ -2,7 +2,7 @@
 // Запуск: npm test  →  node --test test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyWebhookSignature, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
+import { verifyWebhookSignature, verifyAuthorizationHeader, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
 
 // --- Вспомогательные mock D1 ------------------------------------------------
 function makeDb() {
@@ -140,6 +140,41 @@ test('handleWebhook: GitVerse без подписи при настроенно�
   const env = { WEBHOOK_SECRET_GITVERSE: 'gv-secret', devpulse_db: db };
   const body = JSON.stringify({ totalCommits: 3, repository: { name: 'gv-repo' } });
   const req = new Request('https://x/api/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+  const res = await handleWebhook(req, env, {});
+  assert.equal(res.status, 401);
+  assert.equal(db.inserted.length, 0);
+});
+
+test('verifyAuthorizationHeader: Bearer-токен GitVerse', () => {
+  assert.equal(verifyAuthorizationHeader('Bearer gv-secret', 'gv-secret'), true);
+  assert.equal(verifyAuthorizationHeader('gv-secret', 'gv-secret'), true);
+  assert.equal(verifyAuthorizationHeader('Bearer wrong', 'gv-secret'), false);
+  assert.equal(verifyAuthorizationHeader('', 'gv-secret'), false);
+});
+
+test('handleWebhook: GitVerse с Authorization: Bearer — принимается', async () => {
+  const db = makeDb();
+  const env = { WEBHOOK_SECRET_GITVERSE: 'gv-secret', devpulse_db: db };
+  const body = JSON.stringify({ totalCommits: 1, ref: 'refs/heads/main', repository: { name: 'gv-repo' } });
+  const req = new Request('https://x/api/webhook', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer gv-secret', 'Content-Type': 'application/json' },
+    body
+  });
+  const res = await handleWebhook(req, env, {});
+  assert.equal(res.status, 200);
+  assert.ok(db.inserted.some(args => args[5] === 'gitverse'));
+});
+
+test('handleWebhook: GitVerse с неверным Authorization — 401', async () => {
+  const db = makeDb();
+  const env = { WEBHOOK_SECRET_GITVERSE: 'gv-secret', devpulse_db: db };
+  const body = JSON.stringify({ totalCommits: 1, repository: { name: 'gv-repo' } });
+  const req = new Request('https://x/api/webhook', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer wrong', 'Content-Type': 'application/json' },
+    body
+  });
   const res = await handleWebhook(req, env, {});
   assert.equal(res.status, 401);
   assert.equal(db.inserted.length, 0);

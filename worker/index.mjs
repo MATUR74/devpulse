@@ -24,6 +24,14 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+// GitVerse не поддерживает HMAC-подпись webhook: он умеет только
+// Authorization-заголовок с общим секретом. Принимаем "Bearer <secret>" или сам секрет.
+function verifyAuthorizationHeader(headerValue, secret) {
+  if (!headerValue || !secret) return false;
+  const value = String(headerValue).trim();
+  return timingSafeEqual(value, `Bearer ${secret}`) || timingSafeEqual(value, secret);
+}
+
 async function callDeepSeek(env, prompt, { max_tokens = 500, temperature = 0.5 } = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
@@ -153,6 +161,10 @@ async function handleWebhook(request, env, corsHeaders) {
       let verified = false;
       for (const cand of candidates) {
         if (await verifyWebhookSignature(rawBody, cand, secret)) { verified = true; break; }
+      }
+      // GitVerse: авторизация общим секретом в заголовке Authorization.
+      if (!verified && isGitVerse && verifyAuthorizationHeader(request.headers.get('Authorization'), secret)) {
+        verified = true;
       }
       if (!verified) return jsonRes({ error: 'Invalid webhook signature' }, 401, corsHeaders);
     }
@@ -567,4 +579,4 @@ export default {
   }
 };
 
-export { verifyWebhookSignature, timingSafeEqual, callDeepSeek, callGitverse, handleWebhook, handleRules, handleGitverseStats, routes };
+export { verifyWebhookSignature, verifyAuthorizationHeader, timingSafeEqual, callDeepSeek, callGitverse, handleWebhook, handleRules, handleGitverseStats, routes };
