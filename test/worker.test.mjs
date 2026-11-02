@@ -2,7 +2,7 @@
 // Запуск: npm test  →  node --test test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyWebhookSignature, verifyAuthorizationHeader, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
+import { verifyWebhookSignature, verifyAuthorizationHeader, isGitVersePayload, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
 
 // --- Вспомогательные mock D1 ------------------------------------------------
 function makeDb() {
@@ -178,6 +178,51 @@ test('handleWebhook: GitVerse с неверным Authorization — 401', async 
   const res = await handleWebhook(req, env, {});
   assert.equal(res.status, 401);
   assert.equal(db.inserted.length, 0);
+});
+
+test('isGitVersePayload: различает форматы GitVerse и GitHub', () => {
+  assert.equal(isGitVersePayload({ totalCommits: 2 }), true);
+  assert.equal(isGitVersePayload({ total_commits: 2 }), true);
+  assert.equal(isGitVersePayload({ total_commits: 0 }), false);
+  assert.equal(isGitVersePayload({ commits: [{}], ref: 'refs/heads/main' }), false);
+  assert.equal(isGitVersePayload(null), false);
+});
+
+test('handleWebhook: GitVerse push с массивом commits — берёт сообщения коммитов', async () => {
+  const db = makeDb();
+  const env = { WEBHOOK_SECRET_GITVERSE: 'gv-secret', devpulse_db: db };
+  const body = JSON.stringify({
+    ref: 'refs/heads/main',
+    total_commits: 1,
+    repository: { full_name: 'MATUR74/DevPulse' },
+    commits: [{ message: 'Test webhook delivery', timestamp: '2026-11-02T15:00:00Z' }]
+  });
+  const req = new Request('https://x/api/webhook', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer gv-secret', 'Content-Type': 'application/json' },
+    body
+  });
+  const res = await handleWebhook(req, env, {});
+  assert.equal(res.status, 200);
+  const row = db.inserted.find(args => args[5] === 'gitverse');
+  assert.ok(row);
+  assert.equal(row[0], 'MATUR74/DevPulse');
+  assert.equal(row[1], 'Test webhook delivery');
+  assert.equal(row[3], 'main');
+});
+
+test('handleWebhook: GitHub-payload с Authorization GitVerse не принимается как GitVerse', async () => {
+  const db = makeDb();
+  const env = { WEBHOOK_SECRET: 'gh-secret', WEBHOOK_SECRET_GITVERSE: 'gv-secret', devpulse_db: db };
+  const body = JSON.stringify({ ref: 'refs/heads/main', repository: { name: 'gh-repo' } });
+  const req = new Request('https://x/api/webhook', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer gv-secret', 'Content-Type': 'application/json' },
+    body
+  });
+  const res = await handleWebhook(req, env, {});
+  assert.equal(res.status, 200);
+  assert.ok(db.inserted.every(args => args[5] !== 'github'));
 });
 
 test('handleWebhook: секрет не настроен — 503 (а не приём без подписи)', async () => {

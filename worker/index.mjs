@@ -32,6 +32,14 @@ function verifyAuthorizationHeader(headerValue, secret) {
   return timingSafeEqual(value, `Bearer ${secret}`) || timingSafeEqual(value, secret);
 }
 
+// Формат push-события GitVerse отличается от GitHub, поэтому определяем
+// источник и по телу запроса, и по валидному Authorization-заголовку.
+function isGitVersePayload(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  const total = payload.totalCommits ?? payload.total_commits;
+  return !payload.commits && Number(total) > 0;
+}
+
 async function callDeepSeek(env, prompt, { max_tokens = 500, temperature = 0.5 } = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
@@ -138,9 +146,14 @@ async function handleWebhook(request, env, corsHeaders) {
     let payload;
     try { payload = JSON.parse(rawBody); } catch { return jsonRes({ error: 'Invalid JSON' }, 400, corsHeaders); }
 
-    const isGitVerse = payload.totalCommits > 0 && !payload.commits;
-    const secret = isGitVerse
-      ? (env.WEBHOOK_SECRET_GITVERSE || null)
+    const isGitVerse = isGitVersePayload(payload);
+    const gitverseSecret = env.WEBHOOK_SECRET_GITVERSE || null;
+    // GitVerse авторизует webhook общим секретом в Authorization, поэтому
+    // валидный заголовок сам по себе означает, что запрос пришёл от GitVerse.
+    const gitverseByAuth = verifyAuthorizationHeader(request.headers.get('Authorization'), gitverseSecret);
+    const fromGitVerse = isGitVerse || gitverseByAuth;
+    const secret = fromGitVerse
+      ? gitverseSecret
       : (env.WEBHOOK_SECRET_GITHUB || env.WEBHOOK_SECRET || null);
     // По умолчанию webhook без настроенного секрета отклоняется.
     // Ослабление допускается только явным ALLOW_UNSIGNED_WEBHOOKS=true.
@@ -150,7 +163,7 @@ async function handleWebhook(request, env, corsHeaders) {
       if (!allowUnsigned) {
         return jsonRes({ error: 'Webhook secret not configured' }, 503, corsHeaders);
       }
-      console.warn(`Webhook (${isGitVerse ? 'GitVerse' : 'GitHub'}): UNSIGNED webhook accepted (ALLOW_UNSIGNED_WEBHOOKS=true)`);
+      console.warn(`Webhook (${fromGitVerse ? 'GitVerse' : 'GitHub'}): UNSIGNED webhook accepted (ALLOW_UNSIGNED_WEBHOOKS=true)`);
     } else {
       const candidates = [
         sig,
@@ -163,18 +176,30 @@ async function handleWebhook(request, env, corsHeaders) {
         if (await verifyWebhookSignature(rawBody, cand, secret)) { verified = true; break; }
       }
       // GitVerse: авторизация общим секретом в заголовке Authorization.
-      if (!verified && isGitVerse && verifyAuthorizationHeader(request.headers.get('Authorization'), secret)) {
+      if (!verified && fromGitVerse && gitverseByAuth) {
         verified = true;
       }
       if (!verified) return jsonRes({ error: 'Invalid webhook signature' }, 401, corsHeaders);
     }
 
-    if (isGitVerse) {
+    if (fromGitVerse) {
       const ref = (payload.ref || '').replace('refs/heads/', '') || 'master';
       const repoName = payload.repository?.full_name || payload.repository?.name || 'GitVerse Repo';
-      const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      const message = `Pushed ${payload.totalCommits} commit(s) to ${repoName}`;
-      await env.devpulse_db.prepare(`INSERT INTO activity_logs (source, text, time, branch, type, platform) VALUES (?, ?, ?, ?, ?, ?)`).bind(repoName, message, time, ref, 'code', 'gitverse').run();
+      const commits = Array.isArray(payload.commits) ? payload.commits : [];
+      const totalCommits = Number(payload.totalCommits ?? payload.total_commits ?? commits.length) || 0;
+      if (commits.length > 0) {
+        for (const commit of commits.slice(-3).reverse()) {
+          const message = (commit.message || '').split('\n')[0] || 'Push';
+          const time = commit.timestamp
+            ? new Date(commit.timestamp).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+            : new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+          await env.devpulse_db.prepare(`INSERT INTO activity_logs (source, text, time, branch, type, platform) VALUES (?, ?, ?, ?, ?, ?)`).bind(repoName, message, time, ref, 'code', 'gitverse').run();
+        }
+      } else {
+        const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const message = `Pushed ${totalCommits} commit(s) to ${repoName}`;
+        await env.devpulse_db.prepare(`INSERT INTO activity_logs (source, text, time, branch, type, platform) VALUES (?, ?, ?, ?, ?, ?)`).bind(repoName, message, time, ref, 'code', 'gitverse').run();
+      }
     } else if (payload.commits && payload.commits.length > 0) {
       const ref = (payload.ref || '').replace('refs/heads/', '') || 'main';
       const repoName = payload.repository?.full_name || payload.repository?.name || 'GitHub Repo';
@@ -579,4 +604,4 @@ export default {
   }
 };
 
-export { verifyWebhookSignature, verifyAuthorizationHeader, timingSafeEqual, callDeepSeek, callGitverse, handleWebhook, handleRules, handleGitverseStats, routes };
+export { verifyWebhookSignature, verifyAuthorizationHeader, isGitVersePayload, timingSafeEqual, callDeepSeek, callGitverse, handleWebhook, handleRules, handleGitverseStats, routes };

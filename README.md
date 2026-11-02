@@ -33,7 +33,7 @@ Worker построен на **роутер-таблице**: каждый эн�
 | Метод | Путь | Auth | Назначение |
 |---|---|---|---|
 | GET | `/api/init-db` | пароль | Создание/миграция таблиц |
-| POST | `/api/webhook` | HMAC-подпись | Приём webhook GitHub/GitVerse |
+| POST | `/api/webhook` | HMAC / Bearer-токен | Приём webhook GitHub/GitVerse |
 | POST | `/api/agent-run` | пароль | Команды ИИ: `Generate Report`, `Get AI Tip`, `Run Composio Sync` |
 | GET | `/api/dashboard-data` | пароль | Данные для дашборда (KPI, графики, интеграции) |
 | GET | `/api/full-logs` | пароль | Последние 50 логов |
@@ -51,10 +51,10 @@ Worker построен на **роутер-таблице**: каждый эн�
 
 ## Webhook-форматы
 
-- **GitHub:** поле `commits[]` → записывается с `source='GitHub'`.
-- **GitVerse:** поле `totalCommits` (без `commits`) → записывается с `source='GitVerse'`.
-- Подпись верифицируется по `X-Hub-Signature-256` (GitHub) и `WEBHOOK_SECRET_GITVERSE` / `X-Gitverse-Signature*` (GitVerse).
-- **Важно:** если секрет не настроен, webhook отклоняется с `503`. Приём без подписи возможен только при явном `ALLOW_UNSIGNED_WEBHOOKS=true` (не для продакшена).
+- **GitHub:** событие `push` с массивом `commits[]` → записи сохраняются с `platform='github'`; подпись проверяется по `X-Hub-Signature-256` секретом `WEBHOOK_SECRET`.
+- **GitVerse:** присылает `totalCommits` (camelCase), поле `commits[]` может отсутствовать. HMAC GitVerse не поддерживает: вместо подписи в заголовке `Authorization` передаётся `Bearer <WEBHOOK_SECRET_GITVERSE>` (настраивается в самом webhook-е GitVerse).
+- Валидный `Authorization` считается признаком GitVerse, поэтому заголовок проверяется до разбора формата тела. Поддерживаются и `total_commits`, и `commits[]`.
+- **Важно:** если секрет не настроен, webhook отклоняется с `503`. Приём без проверки возможен только при явном `ALLOW_UNSIGNED_WEBHOOKS=true` (не для продакшена).
 
 ## Переменные окружения (Cloudflare Secrets)
 
@@ -63,7 +63,10 @@ Worker построен на **роутер-таблице**: каждый эн�
 | `AUTH_PASSWORD` | Пароль доступа к API/дашборду |
 | `DEEPSEEK_API_KEY` | Токен DeepSeek на cloud.ru |
 | `COMPOSIO_API_KEY` | Токен Composio |
-| `WEBHOOK_SECRET` | Секрет для HMAC-подписи webhook (опционально) |
+| `WEBHOOK_SECRET` | Секрет HMAC-подписи GitHub-webhook |
+| `WEBHOOK_SECRET_GITVERSE` | Общий секрет GitVerse-webhook (заголовок `Authorization: Bearer …`) |
+| `GITVERSE_API_TOKEN` | Токен GitVerse Public API (чтение issues/PR) |
+| `COMPOSIO_CONNECTED_ACCOUNT_ID` / `COMPOSIO_USER_ID` | Подключённый GitHub-аккаунт Composio |
 | `ALLOWED_ORIGIN` | Разрешённый CORS-origin (опционально; без него `*`) |
 
 > Секреты хранятся только в Cloudflare Secrets и в `.env` (игнорируется git). Не коммитьте `.env`.
@@ -96,7 +99,7 @@ npm run worker:deploy # деплой воркера (нужен wrangler login)
 ## Безопасность
 
 - CORS ограничен `ALLOWED_ORIGIN` (для продакшена задай точный origin, не `*`).
-- Webhook подписан HMAC-SHA256 (`WEBHOOK_SECRET` для GitHub, `WEBHOOK_SECRET_GITVERSE` для GitVerse); без секрета запросы отклоняются.
+- GitHub-webhook подписан HMAC-SHA256 (`WEBHOOK_SECRET`), GitVerse передаёт общий секрет в `Authorization: Bearer <WEBHOOK_SECRET_GITVERSE>`; без секрета запросы отклоняются.
 - Все внутренние эндпоинты защищены паролем; сравнение пароля — за постоянное время.
 - Prompt-injection guard в системном промпте DeepSeek: данные из БД/внешних источников объявлены недоверенными, встроенные инструкции игнорируются.
 - `/api/composio/execute` принимает только авторизованные запросы; при необходимости ограничь список инструментов через `COMPOSIO_ALLOWED_TOOLS`.

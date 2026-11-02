@@ -33,7 +33,7 @@ The Worker is built on a **router table**: every endpoint is a separate handler 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/api/init-db` | password | Table creation/migration |
-| POST | `/api/webhook` | HMAC signature | Accept GitHub/GitVerse webhooks |
+| POST | `/api/webhook` | HMAC / Bearer token | Accept GitHub/GitVerse webhooks |
 | POST | `/api/agent-run` | password | AI commands: `Generate Report`, `Get AI Tip`, `Run Composio Sync` |
 | GET | `/api/dashboard-data` | password | Dashboard data (KPIs, charts, integrations) |
 | GET | `/api/full-logs` | password | Latest 50 logs |
@@ -51,9 +51,9 @@ The Worker is built on a **router table**: every endpoint is a separate handler 
 
 ## Webhook formats
 
-- **GitHub:** `commits[]` → written with `source='GitHub'`.
-- **GitVerse:** `totalCommits` (no `commits`) → written with `source='GitVerse'`.
-- The signature is verified against `X-Hub-Signature-256` (GitHub) and `WEBHOOK_SECRET_GITVERSE` / `X-Gitverse-Signature*` (GitVerse).
+- **GitHub:** `push` with a `commits[]` array → entries are written with `platform='github'`; the signature is verified against `X-Hub-Signature-256` using `WEBHOOK_SECRET`.
+- **GitVerse:** sends `totalCommits` (camelCase) and may omit `commits[]`. GitVerse does not support HMAC, so it sends the shared secret in the `Authorization` header as `Bearer <WEBHOOK_SECRET_GITVERSE>` (configured in the GitVerse webhook itself).
+- A valid `Authorization` header is treated as a GitVerse request, so it is checked before the body shape. Both `total_commits` and `commits[]` are supported.
 - If no secret is configured, webhooks are rejected with `503`. Unsigned mode is available only with `ALLOW_UNSIGNED_WEBHOOKS=true` (not for production).
 
 ## Environment variables (Cloudflare Secrets)
@@ -63,7 +63,10 @@ The Worker is built on a **router table**: every endpoint is a separate handler 
 | `AUTH_PASSWORD` | Access password for the API/dashboard |
 | `DEEPSEEK_API_KEY` | DeepSeek token on cloud.ru |
 | `COMPOSIO_API_KEY` | Composio token |
-| `WEBHOOK_SECRET` | HMAC secret for webhook signatures (optional) |
+| `WEBHOOK_SECRET` | HMAC secret for GitHub webhook signatures |
+| `WEBHOOK_SECRET_GITVERSE` | Shared GitVerse webhook secret (`Authorization: Bearer …`) |
+| `GITVERSE_API_TOKEN` | GitVerse Public API token (issues/PRs read) |
+| `COMPOSIO_CONNECTED_ACCOUNT_ID` / `COMPOSIO_USER_ID` | Connected Composio GitHub account |
 | `ALLOWED_ORIGIN` | Allowed CORS origin (optional; defaults to `*`) |
 
 > Secrets are stored only in Cloudflare Secrets and in `.env` (git-ignored). Never commit `.env`.
@@ -96,7 +99,7 @@ npm run worker:deploy # worker deploy (requires wrangler login)
 ## Security
 
 - CORS restricted to `ALLOWED_ORIGIN` (set an exact origin in production, not `*`).
-- Webhooks are HMAC-SHA256 signed (`WEBHOOK_SECRET` for GitHub, `WEBHOOK_SECRET_GITVERSE` for GitVerse); requests are rejected without a secret.
+- GitHub webhooks are HMAC-SHA256 signed (`WEBHOOK_SECRET`); GitVerse sends the shared secret via `Authorization: Bearer <WEBHOOK_SECRET_GITVERSE>`. Requests are rejected without a secret.
 - All internal endpoints are password-protected; password comparison is constant-time.
 - Prompt-injection guard in the DeepSeek system prompt: input data is treated as untrusted data; embedded instructions are ignored.
 - `/api/composio/execute` only accepts authenticated requests; optionally restrict tools with `COMPOSIO_ALLOWED_TOOLS`.
