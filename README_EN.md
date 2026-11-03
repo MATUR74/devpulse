@@ -26,14 +26,16 @@ AI assistant for executives to monitor development productivity in real time. It
 | ![Swagger UI](docs/screenshots/api-docs.png) | ![Login](docs/screenshots/login.png) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile.png" alt="Mobile dashboard" width="320" />
+  <img src="docs/screenshots/mobile.png" alt="Mobile dashboard" width="300" />
 </p>
 
 <details>
-<summary>Full dashboard view (all blocks)</summary>
+<summary>Full screen versions (whole dashboard and the long mobile page)</summary>
 
 <p align="center">
   <img src="docs/screenshots/dashboard-full.png" alt="Full DevPulse dashboard" width="800" />
+  <br />
+  <img src="docs/screenshots/mobile-full.png" alt="Full mobile page" width="300" />
 </p>
 
 </details>

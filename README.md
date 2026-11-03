@@ -26,14 +26,16 @@ AI-Ассистент руководителя для мониторинга п�
 | ![Swagger UI](docs/screenshots/api-docs.png) | ![Вход](docs/screenshots/login.png) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile.png" alt="Мобильная версия дашборда" width="320" />
+  <img src="docs/screenshots/mobile.png" alt="Мобильная версия дашборда" width="300" />
 </p>
 
 <details>
-<summary>Полный экран дашборда (все блоки)</summary>
+<summary>Полные версии экранов (дашборд целиком и мобильная страница)</summary>
 
 <p align="center">
   <img src="docs/screenshots/dashboard-full.png" alt="Полный дашборд DevPulse" width="800" />
+  <br />
+  <img src="docs/screenshots/mobile-full.png" alt="Мобильная версия целиком" width="300" />
 </p>
 
 </details>
