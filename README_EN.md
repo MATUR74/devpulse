@@ -9,7 +9,7 @@
 
 AI assistant for executives to monitor development productivity in real time. It collects data from version-control systems (GitHub, GitVerse), analyzes it through an LLM (DeepSeek on Cloud.ru) and manages integrations via an AI agent (Composio).
 
-> **Status:** early stage. The repository is public; public frontend deployment is deferred until ready (see Roadmap). The API is already live: [Swagger UI](https://devpulse-api.cryonics-fx.workers.dev/api/docs).
+> **Status:** The API is live — [Swagger UI](https://devpulse-api.cryonics-fx.workers.dev/api/docs). The frontend runs locally in two minutes: `npm install && npm run dev` (see Local development).
 
 ## Screenshots
 

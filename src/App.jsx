@@ -13,7 +13,7 @@ const INITIAL_DATA = {
   user: { name: "MATUR 74", role: "AI Integrator" },
   techStack: {
     AI: ['Composio', 'DeepSeek', 'GitVerse'],
-    Backend: ['Cloudflare Workers', 'D1 Database', 'PostgreSQL'],
+    Backend: ['Cloudflare Workers', 'D1 Database', 'Webhooks'],
     Frontend: ['React', 'Vite', 'TailwindCSS'],
     Infra: ['Docker', 'GitHub'],
   },
