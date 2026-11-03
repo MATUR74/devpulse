@@ -19,11 +19,11 @@ AI assistant for executives to monitor development productivity in real time. It
 
 | Connected repositories | AI Rules Engine |
 |---|---|
-| ![Repositories](docs/screenshots/repositories.png) | ![AI Rules](docs/screenshots/ai-rules.png) |
+| <img src="docs/screenshots/repositories.png" alt="Connected repositories" width="390" /> | <img src="docs/screenshots/ai-rules.png" alt="AI Rules Engine" width="390" /> |
 
 | Swagger UI (OpenAPI 3.1) | Login screen |
 |---|---|
-| ![Swagger UI](docs/screenshots/api-docs.png) | ![Login](docs/screenshots/login.png) |
+| <img src="docs/screenshots/api-docs.png" alt="Swagger UI" width="390" /> | <img src="docs/screenshots/login.png" alt="Login screen" width="390" /> |
 
 <p align="center">
   <img src="docs/screenshots/mobile-app.png" alt="Mobile dashboard" width="300" />

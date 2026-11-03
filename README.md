@@ -19,11 +19,11 @@ AI-Ассистент руководителя для мониторинга п�
 
 | Подключённые репозитории | AI Rules Engine |
 |---|---|
-| ![Репозитории](docs/screenshots/repositories.png) | ![AI Rules](docs/screenshots/ai-rules.png) |
+| <img src="docs/screenshots/repositories.png" alt="Подключённые репозитории" width="390" /> | <img src="docs/screenshots/ai-rules.png" alt="AI Rules Engine" width="390" /> |
 
 | Swagger UI (OpenAPI 3.1) | Экран входа |
 |---|---|
-| ![Swagger UI](docs/screenshots/api-docs.png) | ![Вход](docs/screenshots/login.png) |
+| <img src="docs/screenshots/api-docs.png" alt="Swagger UI" width="390" /> | <img src="docs/screenshots/login.png" alt="Экран входа" width="390" /> |
 
 <p align="center">
   <img src="docs/screenshots/mobile-app.png" alt="Мобильная версия дашборда" width="300" />
