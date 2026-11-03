@@ -94,13 +94,24 @@ Worker построен на **роутер-таблице**: каждый эн�
 
 Спецификация написана вручную и лежит в `worker/openapi.mjs` — она же отдаётся воркером:
 
-- **Swagger UI:** `http://127.0.0.1:8787/api/docs` (или `https://devpulse-api.cryonics-fx.workers.dev/api/docs`)
-- **OpenAPI 3.1 JSON:** `/api/openapi.json`
+- **Swagger UI:** [devpulse-api.cryonics-fx.workers.dev/api/docs](https://devpulse-api.cryonics-fx.workers.dev/api/docs)
+- **OpenAPI 3.1 JSON:** [`/api/openapi.json`](https://devpulse-api.cryonics-fx.workers.dev/api/openapi.json)
 - Авторизация в UI — кнопка **Authorize** + заголовок `x-auth-password`.
 
-<p align="center">
-  <img src="docs/screenshots/api-docs.png" alt="Swagger UI DevPulse API" width="900" />
-</p>
+Пример запроса и структура ответа (значения — с локального демо-стенда):
+
+```bash
+curl -s https://devpulse-api.cryonics-fx.workers.dev/api/dashboard-data \
+  -H "x-auth-password: $AUTH_PASSWORD" | jq '{kpi, weeklyTotal, gitverseToday}'
+```
+
+```json
+{
+  "kpi": { "commits": 28, "streak": 7, "focusEnergy": 84, "aiScore": 100 },
+  "weeklyTotal": 28,
+  "gitverseToday": 2
+}
+```
 
 ## Интеграция Composio (`Run Composio Sync`)
 

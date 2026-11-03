@@ -94,13 +94,24 @@ The Worker is built on a **router table**: every endpoint is a separate handler 
 
 The spec is written by hand in `worker/openapi.mjs` and served by the Worker:
 
-- **Swagger UI:** `http://127.0.0.1:8787/api/docs` (or `https://devpulse-api.cryonics-fx.workers.dev/api/docs`)
-- **OpenAPI 3.1 JSON:** `/api/openapi.json`
+- **Swagger UI:** [devpulse-api.cryonics-fx.workers.dev/api/docs](https://devpulse-api.cryonics-fx.workers.dev/api/docs)
+- **OpenAPI 3.1 JSON:** [`/api/openapi.json`](https://devpulse-api.cryonics-fx.workers.dev/api/openapi.json)
 - In the UI use the **Authorize** button with the `x-auth-password` header.
 
-<p align="center">
-  <img src="docs/screenshots/api-docs.png" alt="DevPulse API Swagger UI" width="900" />
-</p>
+Example request and response shape (values come from the local demo instance):
+
+```bash
+curl -s https://devpulse-api.cryonics-fx.workers.dev/api/dashboard-data \
+  -H "x-auth-password: $AUTH_PASSWORD" | jq '{kpi, weeklyTotal, gitverseToday}'
+```
+
+```json
+{
+  "kpi": { "commits": 28, "streak": 7, "focusEnergy": 84, "aiScore": 100 },
+  "weeklyTotal": 28,
+  "gitverseToday": 2
+}
+```
 
 ## Composio Integration (`Run Composio Sync`)
 
