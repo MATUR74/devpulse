@@ -26,7 +26,7 @@ AI assistant for executives to monitor development productivity in real time. It
 | ![Swagger UI](docs/screenshots/api-docs.png) | ![Login](docs/screenshots/login.png) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile.png?v=2" alt="Mobile dashboard" width="300" />
+  <img src="docs/screenshots/mobile-app.png" alt="Mobile dashboard" width="300" />
 </p>
 
 <details>

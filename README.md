@@ -26,7 +26,7 @@ AI-Ассистент руководителя для мониторинга п�
 | ![Swagger UI](docs/screenshots/api-docs.png) | ![Вход](docs/screenshots/login.png) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile.png?v=2" alt="Мобильная версия дашборда" width="300" />
+  <img src="docs/screenshots/mobile-app.png" alt="Мобильная версия дашборда" width="300" />
 </p>
 
 <details>
