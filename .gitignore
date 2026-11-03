@@ -28,7 +28,7 @@ webhook-secret-local.txt
 prompts/
 
 # Скриншоты для портфолио — генерируются локально (scripts/screenshots.mjs)
-screenshots/
+/screenshots/
 
 # Editor directories and files
 .vscode/*

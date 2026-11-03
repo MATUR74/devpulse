@@ -226,6 +226,14 @@ try {
   await sleep(1200);
   await capture('06-dashboard-wide.png');
 
+  // 8. Swagger UI (OpenAPI) — отдельный хост воркера
+  await setViewport(1440, 1000);
+  await navigate('http://127.0.0.1:8787/api/docs');
+  await waitForText('Данные дашборда', 40000);
+  await sleep(1200);
+  await capture('07-api-docs.png', { fullPage: false });
+  await capture('08-api-docs-full.png');
+
   console.log(`\nГотово. Файлы в ${OUT}`);
 } finally {
   if (cdp) cdp.close();

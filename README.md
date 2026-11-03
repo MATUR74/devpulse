@@ -1,8 +1,33 @@
 # DevPulse — Agentic Dashboard
 
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
+![Cloudflare D1](https://img.shields.io/badge/D1-SQLite-003B57?logo=sqlite&logoColor=white)
+![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-85EA2D?logo=swagger&logoColor=black)
+
 AI-Ассистент руководителя для мониторинга продуктивности разработки в реальном времени. Собирает данные из систем контроля версий (GitHub, GitVerse), анализирует их через нейросеть (DeepSeek на Cloud.ru) и управляет интеграциями через ИИ-агента (Composio).
 
 > **Статус:** приватная разработка. Публичный деплой фронтенда отложен до готовности (см. Roadmap).
+
+## Скриншоты
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Главный экран DevPulse" width="900" />
+</p>
+
+| Подключённые репозитории | AI Rules Engine |
+|---|---|
+| ![Репозитории](docs/screenshots/repositories.png) | ![AI Rules](docs/screenshots/ai-rules.png) |
+
+| Swagger UI (OpenAPI 3.1) | Экран входа |
+|---|---|
+| ![Swagger UI](docs/screenshots/api-docs.png) | ![Вход](docs/screenshots/login.png) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Мобильная версия дашборда" width="320" />
+</p>
 
 ## Стек
 
@@ -21,7 +46,7 @@ AI-Ассистент руководителя для мониторинга п�
 [ Cloudflare Worker — роутер-таблица (worker/index.mjs) ]
         ├── Cloudflare D1 (activity_logs, ai_rules)
         ├── DeepSeek API (отчёты, советы, разблокировка)
-        └── Composio API (оригинальные sync; сейчас — метка DeepSeek)
+        └── Composio API (репозитории, issues/PR GitHub)
               ▲ webhooks (GitHub / GitVerse)
 [ Системы контроля версий ]
 ```
@@ -32,6 +57,8 @@ Worker построен на **роутер-таблице**: каждый эн�
 
 | Метод | Путь | Auth | Назначение |
 |---|---|---|---|
+| GET | `/api/docs` | публичный | Swagger UI (интерактивная документация) |
+| GET | `/api/openapi.json` | публичный | OpenAPI 3.1 спецификация |
 | GET | `/api/init-db` | пароль | Создание/миграция таблиц |
 | POST | `/api/webhook` | HMAC / Bearer-токен | Приём webhook GitHub/GitVerse |
 | POST | `/api/agent-run` | пароль | Команды ИИ: `Generate Report`, `Get AI Tip`, `Run Composio Sync` |
@@ -41,6 +68,18 @@ Worker построен на **роутер-таблице**: каждый эн�
 | GET/POST/DELETE | `/api/rules` | пароль | CRUD правил ИИ |
 | GET/POST | `/api/composio/*` | пароль | Прокси к Composio (connected_accounts, execute, tools) |
 | GET | `/api/gitverse/stats` | пароль | Открытые issues/PR из GitVerse |
+
+## Документация API (Swagger UI)
+
+Спецификация написана вручную и лежит в `worker/openapi.mjs` — она же отдаётся воркером:
+
+- **Swagger UI:** `http://127.0.0.1:8787/api/docs` (или `https://devpulse-api.cryonics-fx.workers.dev/api/docs`)
+- **OpenAPI 3.1 JSON:** `/api/openapi.json`
+- Авторизация в UI — кнопка **Authorize** + заголовок `x-auth-password`.
+
+<p align="center">
+  <img src="docs/screenshots/api-docs.png" alt="Swagger UI DevPulse API" width="900" />
+</p>
 
 ## Интеграция Composio (`Run Composio Sync`)
 

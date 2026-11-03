@@ -3,6 +3,8 @@
 // Структура: роутер-таблица (path+method -> handler).
 // ============================================================================
 
+import { openapiSpec } from './openapi.mjs';
+
 async function verifyWebhookSignature(body, signature, secretOrEnv) {
   const secret = typeof secretOrEnv === 'string' ? secretOrEnv : (secretOrEnv && secretOrEnv.WEBHOOK_SECRET);
   if (!secret || !signature) return false;
@@ -552,8 +554,61 @@ async function handleGitverseStats(request, env, corsHeaders) {
   } catch (e) { return jsonRes({ error: e.message }, 500, corsHeaders); }
 }
 
+async function handleOpenApiSpec(request, env, corsHeaders) {
+  // Спецификация публичная: в ней нет секретов, только контракты.
+  return jsonRes(openapiSpec, 200, corsHeaders);
+}
+
+async function handleApiDocs(request, env, corsHeaders) {
+  const html = [
+    '<!doctype html>',
+    '<html lang="ru">',
+    '<head>',
+    '<meta charset="utf-8" />',
+    '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '<title>DevPulse API — Swagger UI</title>',
+    '<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />',
+    '<style>',
+    '  body { margin: 0; background: #ffffff; }',
+    '  .swagger-ui .topbar { display: none; }',
+    '  .devpulse-header { display: flex; align-items: baseline; gap: 14px; padding: 18px 24px;',
+    '    background: linear-gradient(90deg, #0e2f33 0%, #0b1018 60%); border-bottom: 1px solid #1c2431;',
+    '    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; }',
+    '  .devpulse-header b { color: #e5e7eb; font-size: 18px; letter-spacing: -0.01em; }',
+    '  .devpulse-header span { color: #6b7280; font-size: 12px; }',
+    '  .devpulse-header a { margin-left: auto; color: #22d3ee; font-size: 12px; text-decoration: none; }',
+    '  .swagger-ui .info { margin: 24px 0; }',
+    '</style>',
+    '</head>',
+    '<body>',
+    '<div class="devpulse-header"><b>DevPulse API</b><span>OpenAPI 3.1 · Cloudflare Workers · D1</span>',
+    '<a href="/api/openapi.json">openapi.json</a></div>',
+    '<div id="swagger-ui"></div>',
+    '<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js" crossorigin></script>',
+    '<script>',
+    '  window.ui = SwaggerUIBundle({',
+    '    url: "/api/openapi.json",',
+    '    dom_id: "#swagger-ui",',
+    '    deepLinking: true,',
+    '    docExpansion: "list",',
+    '    defaultModelsExpandDepth: -1,',
+    '    tryItOutEnabled: false,',
+    '    persistAuthorization: true',
+    '  });',
+    '</script>',
+    '</body>',
+    '</html>'
+  ].join('\n');
+  return new Response(html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders }
+  });
+}
+
 const routes = [
   { path: '/api/init-db', method: 'GET', public: false, handler: handleInitDb },
+  { path: '/api/docs', method: 'GET', public: true, handler: handleApiDocs },
+  { path: '/api/openapi.json', method: 'GET', public: true, handler: handleOpenApiSpec },
   { path: '/api/webhook', method: 'POST', public: true, handler: handleWebhook },
   { path: '/api/agent-run', method: 'POST', public: false, handler: handleAgentRun },
   { path: '/api/dashboard-data', method: 'GET', public: false, handler: handleDashboardData },

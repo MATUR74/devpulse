@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyWebhookSignature, verifyAuthorizationHeader, isGitVersePayload, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
+import { openapiSpec } from '../worker/openapi.mjs';
 
 // --- Вспомогательные mock D1 ------------------------------------------------
 function makeDb() {
@@ -46,6 +47,17 @@ test('route table содержит все эндпоинты', () => {
   assert.ok(paths.includes('GET /api/repos'));
   assert.ok(paths.includes('POST /api/rules'));
   assert.ok(paths.includes('DELETE /api/rules'));
+  assert.ok(paths.includes('GET /api/docs'));
+  assert.ok(paths.includes('GET /api/openapi.json'));
+});
+
+test('OpenAPI-спека описывает все защищённые маршруты', () => {
+  const specPaths = Object.keys(openapiSpec.paths);
+  for (const path of ['/api/dashboard-data', '/api/agent-run', '/api/webhook', '/api/rules', '/api/repos', '/api/composio/execute']) {
+    assert.ok(specPaths.includes(path), `в спеке нет ${path}`);
+  }
+  assert.equal(openapiSpec.info.title, 'DevPulse API');
+  assert.ok(openapiSpec.components.securitySchemes.ApiKeyAuth);
 });
 
 test('verifyWebhookSignature: валидная подпись проходит', async () => {

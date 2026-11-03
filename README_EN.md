@@ -1,8 +1,33 @@
 # DevPulse — Agentic Dashboard
 
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
+![Cloudflare D1](https://img.shields.io/badge/D1-SQLite-003B57?logo=sqlite&logoColor=white)
+![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-85EA2D?logo=swagger&logoColor=black)
+
 AI assistant for executives to monitor development productivity in real time. It collects data from version-control systems (GitHub, GitVerse), analyzes it through an LLM (DeepSeek on Cloud.ru) and manages integrations via an AI agent (Composio).
 
 > **Status:** private development. Public frontend deployment is deferred until ready (see Roadmap).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="DevPulse dashboard" width="900" />
+</p>
+
+| Connected repositories | AI Rules Engine |
+|---|---|
+| ![Repositories](docs/screenshots/repositories.png) | ![AI Rules](docs/screenshots/ai-rules.png) |
+
+| Swagger UI (OpenAPI 3.1) | Login screen |
+|---|---|
+| ![Swagger UI](docs/screenshots/api-docs.png) | ![Login](docs/screenshots/login.png) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Mobile dashboard" width="320" />
+</p>
 
 ## Stack
 
@@ -21,7 +46,7 @@ AI assistant for executives to monitor development productivity in real time. It
 [ Cloudflare Worker — router table (worker/index.mjs) ]
         ├── Cloudflare D1 (activity_logs, ai_rules)
         ├── DeepSeek API (reports, tips, unblocking)
-        └── Composio API (original sync; now — DeepSeek fallback)
+        └── Composio API (repositories, GitHub issues/PRs)
               ▲ webhooks (GitHub / GitVerse)
 [ Version-control systems ]
 ```
@@ -32,6 +57,8 @@ The Worker is built on a **router table**: every endpoint is a separate handler 
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| GET | `/api/docs` | public | Swagger UI (interactive docs) |
+| GET | `/api/openapi.json` | public | OpenAPI 3.1 specification |
 | GET | `/api/init-db` | password | Table creation/migration |
 | POST | `/api/webhook` | HMAC / Bearer token | Accept GitHub/GitVerse webhooks |
 | POST | `/api/agent-run` | password | AI commands: `Generate Report`, `Get AI Tip`, `Run Composio Sync` |
@@ -41,6 +68,18 @@ The Worker is built on a **router table**: every endpoint is a separate handler 
 | GET/POST/DELETE | `/api/rules` | password | AI rule CRUD |
 | GET/POST | `/api/composio/*` | password | Composio proxy (connected_accounts, execute, tools) |
 | GET | `/api/gitverse/stats` | password | Open GitVerse issues/PRs |
+
+## API documentation (Swagger UI)
+
+The spec is written by hand in `worker/openapi.mjs` and served by the Worker:
+
+- **Swagger UI:** `http://127.0.0.1:8787/api/docs` (or `https://devpulse-api.cryonics-fx.workers.dev/api/docs`)
+- **OpenAPI 3.1 JSON:** `/api/openapi.json`
+- In the UI use the **Authorize** button with the `x-auth-password` header.
+
+<p align="center">
+  <img src="docs/screenshots/api-docs.png" alt="DevPulse API Swagger UI" width="900" />
+</p>
 
 ## Composio Integration (`Run Composio Sync`)
 
