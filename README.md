@@ -13,29 +13,39 @@ AI-Ассистент руководителя для мониторинга п�
 
 ## Скриншоты
 
+**Главный экран.** KPI, серия дней, уровень фокуса, активность за неделю, интеграции и AI-инсайты — данные обновляются каждые 5 секунд.
+
+<img src="docs/screenshots/dashboard.png" alt="Главный экран DevPulse" width="100%" />
+
+**Подключённые репозитории.** Источники коммитов из GitHub и GitVerse, сгруппированные по платформе.
+
+<img src="docs/screenshots/repositories.png" alt="Подключённые репозитории" width="100%" />
+
+**AI Rules Engine.** Правила, по которым агент критикует, подсказывает и разблокирует задачи.
+
+<img src="docs/screenshots/ai-rules.png" alt="AI Rules Engine" width="100%" />
+
+**Swagger UI.** Все маршруты API с описанием схем и авторизацией через `x-auth-password`.
+
+<img src="docs/screenshots/api-docs.png" alt="Swagger UI DevPulse API" width="100%" />
+
+**Экран входа.** Доступ по паролю дашборда, без публичной регистрации.
+
+<img src="docs/screenshots/login.png" alt="Экран входа" width="100%" />
+
+**Мобильная версия.** Тот же дашборд под ширину 390 px: карточки перестраиваются в одну колонку, лог становится читаемым терминалом.
+
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Главный экран DevPulse" width="900" />
-</p>
-
-| Подключённые репозитории | AI Rules Engine |
-|---|---|
-| <img src="docs/screenshots/repositories.png" alt="Подключённые репозитории" width="390" /> | <img src="docs/screenshots/ai-rules.png" alt="AI Rules Engine" width="390" /> |
-
-| Swagger UI (OpenAPI 3.1) | Экран входа |
-|---|---|
-| <img src="docs/screenshots/api-docs.png" alt="Swagger UI" width="390" /> | <img src="docs/screenshots/login.png" alt="Экран входа" width="390" /> |
-
-<p align="center">
-  <img src="docs/screenshots/mobile-app.png" alt="Мобильная версия дашборда" width="300" />
+  <img src="docs/screenshots/mobile-app.png" alt="Мобильная версия дашборда" width="320" />
 </p>
 
 <details>
 <summary>Полные версии экранов (дашборд целиком и мобильная страница)</summary>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-full.png" alt="Полный дашборд DevPulse" width="800" />
+  <img src="docs/screenshots/dashboard-full.png" alt="Полный дашборд DevPulse" width="100%" />
   <br />
-  <img src="docs/screenshots/mobile-full.png" alt="Мобильная версия целиком" width="300" />
+  <img src="docs/screenshots/mobile-full.png" alt="Мобильная версия целиком" width="320" />
 </p>
 
 </details>

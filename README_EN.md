@@ -13,29 +13,39 @@ AI assistant for executives to monitor development productivity in real time. It
 
 ## Screenshots
 
+**Main screen.** KPIs, day streak, focus level, weekly activity, integrations and AI insights — the data refreshes every 5 seconds.
+
+<img src="docs/screenshots/dashboard.png" alt="DevPulse dashboard" width="100%" />
+
+**Connected repositories.** Commit sources from GitHub and GitVerse, grouped by platform.
+
+<img src="docs/screenshots/repositories.png" alt="Connected repositories" width="100%" />
+
+**AI Rules Engine.** The rules the agent uses to criticize, coach and unblock.
+
+<img src="docs/screenshots/ai-rules.png" alt="AI Rules Engine" width="100%" />
+
+**Swagger UI.** Every API route with schemas and `x-auth-password` authorization.
+
+<img src="docs/screenshots/api-docs.png" alt="DevPulse API Swagger UI" width="100%" />
+
+**Login screen.** Dashboard password, no public sign-up.
+
+<img src="docs/screenshots/login.png" alt="Login screen" width="100%" />
+
+**Mobile version.** The same dashboard at 390 px: cards stack into one column and the log becomes a readable terminal.
+
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="DevPulse dashboard" width="900" />
-</p>
-
-| Connected repositories | AI Rules Engine |
-|---|---|
-| <img src="docs/screenshots/repositories.png" alt="Connected repositories" width="390" /> | <img src="docs/screenshots/ai-rules.png" alt="AI Rules Engine" width="390" /> |
-
-| Swagger UI (OpenAPI 3.1) | Login screen |
-|---|---|
-| <img src="docs/screenshots/api-docs.png" alt="Swagger UI" width="390" /> | <img src="docs/screenshots/login.png" alt="Login screen" width="390" /> |
-
-<p align="center">
-  <img src="docs/screenshots/mobile-app.png" alt="Mobile dashboard" width="300" />
+  <img src="docs/screenshots/mobile-app.png" alt="Mobile dashboard" width="320" />
 </p>
 
 <details>
 <summary>Full screen versions (whole dashboard and the long mobile page)</summary>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-full.png" alt="Full DevPulse dashboard" width="800" />
+  <img src="docs/screenshots/dashboard-full.png" alt="Full DevPulse dashboard" width="100%" />
   <br />
-  <img src="docs/screenshots/mobile-full.png" alt="Full mobile page" width="300" />
+  <img src="docs/screenshots/mobile-full.png" alt="Full mobile page" width="320" />
 </p>
 
 </details>
