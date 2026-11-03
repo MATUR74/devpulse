@@ -27,6 +27,9 @@ webhook-secret-local.txt
 # Внутренние рабочие документы — не коммитить
 prompts/
 
+# Скриншоты для портфолио — генерируются локально (scripts/screenshots.mjs)
+screenshots/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

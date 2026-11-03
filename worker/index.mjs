@@ -375,11 +375,25 @@ async function handleDashboardData(request, env, corsHeaders) {
     const aiScore = Math.min(100, focusEnergy + (streak || 0) * 5);
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const weeklyActivity = weekdays.map(day => ({ day, value: 0 }));
-    if (total > 0) {
-      weeklyActivity[3].value = Math.min(100, total * 5);
-      weeklyActivity[1].value = Math.min(80, total * 3);
-      weeklyActivity[4].value = Math.min(60, total * 2);
-    }
+    // Реальное распределение коммитов по дням за последние 7 дней.
+    let weeklyTotal = 0;
+    try {
+      const { results: rows } = await env.devpulse_db.prepare(
+        `SELECT CAST(strftime('%w', created_at) AS INTEGER) AS dow, COUNT(*) AS c
+         FROM activity_logs
+         WHERE type = 'code' AND DATE(created_at) >= DATE('now', '-6 days')
+         GROUP BY dow;`
+      ).all();
+      const counts = new Array(7).fill(0);
+      for (const row of rows || []) {
+        const idx = (Number(row.dow) + 6) % 7; // SQLite: 0=Sunday → 0=Monday
+        const c = Number(row.c) || 0;
+        if (idx >= 0 && idx < 7) counts[idx] = c;
+        weeklyTotal += c;
+      }
+      const max = Math.max(1, ...counts);
+      counts.forEach((c, i) => { weeklyActivity[i].value = Math.round((c / max) * 100); });
+    } catch { /* график останется пустым, дашборд продолжит работать */ }
 
     const dashboardData = {
       liveActivity: logs,
@@ -388,6 +402,7 @@ async function handleDashboardData(request, env, corsHeaders) {
       gitverseActivity: gitverseActivity,
       gitverseToday: gitverse_today,
       weeklyActivity: weeklyActivity,
+      weeklyTotal: weeklyTotal,
       integrations: integrations,
       aiInsights: aiInsights
     };

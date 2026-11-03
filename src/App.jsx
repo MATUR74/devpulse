@@ -30,6 +30,7 @@ const INITIAL_DATA = {
   weeklyActivity: [
     { day: 'Mon', value: 0 }, { day: 'Tue', value: 0 }, { day: 'Wed', value: 0 }, { day: 'Thu', value: 0 }, { day: 'Fri', value: 0 }, { day: 'Sat', value: 0 }, { day: 'Sun', value: 0 }
   ],
+  weeklyTotal: 0,
   aiInsights: [
     { type: 'warning', text: 'No commits detected today. Pipeline activity is stalled.', action: 'Run Composio Sync' },
     { type: 'success', text: 'System operational. Cloudflare Worker is successfully processing webhooks.', action: 'Generate Report' }
@@ -103,6 +104,7 @@ export default function DevPulseBento() {
             gitverseToday: typeof serverData.gitverseToday === 'number' ? serverData.gitverseToday : prev.gitverseToday,
             gitverseActivity: serverData.gitverseActivity || prev.gitverseActivity,
             weeklyActivity: serverData.weeklyActivity || prev.weeklyActivity,
+            weeklyTotal: typeof serverData.weeklyTotal === 'number' ? serverData.weeklyTotal : prev.weeklyTotal,
             integrations: serverData.integrations || prev.integrations,
             aiInsights: serverData.aiInsights || prev.aiInsights
           }));
@@ -384,7 +386,7 @@ export default function DevPulseBento() {
 
           <div className="lg:col-span-5 bg-[#111827]/60 backdrop-blur-xl rounded-[2rem] border border-zinc-800/60 p-6 flex flex-col hover:border-cyan-500/30 transition-colors">
             <div className="flex justify-between items-start mb-6">
-              <div><h3 className="font-semibold text-white text-lg">Commit Activity</h3><p className="text-xs text-zinc-500">Last 7 Days (Total: {data.kpi.commits})</p></div>
+              <div><h3 className="font-semibold text-white text-lg">Commit Activity</h3><p className="text-xs text-zinc-500">Last 7 Days (Total: {data.weeklyTotal ?? data.kpi.commits})</p></div>
               <div className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-lg text-xs font-semibold border border-cyan-500/20">Live Feed</div>
             </div>
             <div className="flex-1 flex items-end justify-between px-2 pt-4">
@@ -456,9 +458,9 @@ export default function DevPulseBento() {
               <button onClick={openLogsModal} className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-800/80 hover:bg-cyan-500/20 border border-zinc-700 hover:border-cyan-500/50 rounded-md text-[10px] text-zinc-300 hover:text-cyan-400 font-mono transition-all"><Database size={10} /> View DB Logs</button>
             </div>
             <div className="flex-1 p-5 overflow-y-auto flex flex-col min-h-0">
-              <div className="space-y-3 font-mono text-sm break-words whitespace-pre-wrap">
+              <div className="space-y-3 font-mono text-xs sm:text-sm break-words whitespace-pre-wrap">
                 {logs.map((task) => (
-                  <div key={task.id} className="flex items-start gap-3 group animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div key={task.id} className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:gap-3 group animate-in fade-in slide-in-from-bottom-2 duration-300">
                     <span className="text-zinc-600 shrink-0">{task.time || '--:--'}</span>
                     <span className={`shrink-0 ${task.type === 'agent' ? 'text-indigo-400 font-bold' : 'text-cyan-500'}`}>[{String(task.source || 'system').toLowerCase()}]</span>
                     <span className={`group-hover:text-white transition-colors ${task.type === 'agent' ? 'text-indigo-200' : 'text-zinc-300'}`}>{task.text}</span>
