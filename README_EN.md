@@ -29,6 +29,15 @@ AI assistant for executives to monitor development productivity in real time. It
   <img src="docs/screenshots/mobile.png" alt="Mobile dashboard" width="320" />
 </p>
 
+<details>
+<summary>Full dashboard view (all blocks)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-full.png" alt="Full DevPulse dashboard" width="800" />
+</p>
+
+</details>
+
 ## Stack
 
 - **Frontend:** React (Vite) + Tailwind CSS + Recharts + Lucide

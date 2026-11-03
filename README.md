@@ -29,6 +29,15 @@ AI-Ассистент руководителя для мониторинга п�
   <img src="docs/screenshots/mobile.png" alt="Мобильная версия дашборда" width="320" />
 </p>
 
+<details>
+<summary>Полный экран дашборда (все блоки)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-full.png" alt="Полный дашборд DevPulse" width="800" />
+</p>
+
+</details>
+
 ## Стек
 
 - **Frontend:** React (Vite) + Tailwind CSS + Recharts + Lucide
