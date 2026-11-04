@@ -625,53 +625,65 @@ const routes = [
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const allowedOrigin = (env.ALLOWED_ORIGIN || '*').trim() || '*';
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': allowedOrigin,
-      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, x-auth-password',
-      'Vary': 'Origin',
-      // Базовые защитные заголовки для API-ответов.
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-      'Cache-Control': 'no-store',
-    };
-
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
-
-    const route = routes.find(r => r.path === url.pathname && r.method === request.method);
-    if (!route) return new Response('Not Found', { status: 404, headers: corsHeaders });
-
-    if (!route.public) {
-      if (!env.AUTH_PASSWORD) {
-        // Не отдаём 401, чтобы не маскировать ошибку конфигурации под неверный пароль.
-        return jsonRes({ error: 'AUTH_PASSWORD is not configured on the server' }, 503, corsHeaders);
-      }
-
-      // Быстрый rate-limit для защищённых маршрутов: не более 120 запросов с одного IP за минуту.
-      // In-memory на isolate: снижает brute-force, но не заменяет Cloudflare Rate Limiting.
-      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-      const now = Date.now();
-      if (!globalThis.__rl) globalThis.__rl = new Map();
-      if (globalThis.__rl.size > 10000) globalThis.__rl.clear(); // защита от роста памяти
-      const bucket = globalThis.__rl.get(ip) || { count: 0, reset: 0 };
-      if (now > bucket.reset) { bucket.count = 0; bucket.reset = now + 60000; }
-      bucket.count += 1;
-      globalThis.__rl.set(ip, bucket);
-      if (bucket.count > 120) {
-        return jsonRes({ error: 'Too Many Requests' }, 429, { ...corsHeaders, 'Retry-After': '60' });
-      }
-
-      const authHeader = request.headers.get('x-auth-password') || '';
-      if (!timingSafeEqual(authHeader, env.AUTH_PASSWORD)) {
-        return jsonRes({ error: "Unauthorized" }, 401, corsHeaders);
-      }
-    }
-
-    return route.handler(request, env, corsHeaders);
+    // HEAD обслуживается как GET: мониторинги и превью-краулеры часто проверяют
+    // доступность именно так, а тело в ответе по спецификации запрещено.
+    const isHead = request.method === 'HEAD';
+    const inner = isHead
+      ? new Request(request.url, { method: 'GET', headers: request.headers })
+      : request;
+    const response = await handleRequest(inner, env);
+    return isHead ? new Response(null, { status: response.status, headers: response.headers }) : response;
   }
 };
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  const allowedOrigin = (env.ALLOWED_ORIGIN || '*').trim() || '*';
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, x-auth-password',
+    'Vary': 'Origin',
+    // Базовые защитные заголовки для API-ответов.
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store',
+  };
+
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+
+  // HEAD уже приведён к GET на входе, поэтому сопоставляем по фактическому методу.
+  const route = routes.find(r => r.path === url.pathname && r.method === request.method);
+  if (!route) return new Response('Not Found', { status: 404, headers: corsHeaders });
+
+  if (!route.public) {
+    if (!env.AUTH_PASSWORD) {
+      // Не отдаём 401, чтобы не маскировать ошибку конфигурации под неверный пароль.
+      return jsonRes({ error: 'AUTH_PASSWORD is not configured on the server' }, 503, corsHeaders);
+    }
+
+    // Быстрый rate-limit для защищённых маршрутов: не более 120 запросов с одного IP за минуту.
+    // In-memory на isolate: снижает brute-force, но не заменяет Cloudflare Rate Limiting.
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const now = Date.now();
+    if (!globalThis.__rl) globalThis.__rl = new Map();
+    if (globalThis.__rl.size > 10000) globalThis.__rl.clear(); // защита от роста памяти
+    const bucket = globalThis.__rl.get(ip) || { count: 0, reset: 0 };
+    if (now > bucket.reset) { bucket.count = 0; bucket.reset = now + 60000; }
+    bucket.count += 1;
+    globalThis.__rl.set(ip, bucket);
+    if (bucket.count > 120) {
+      return jsonRes({ error: 'Too Many Requests' }, 429, { ...corsHeaders, 'Retry-After': '60' });
+    }
+
+    const authHeader = request.headers.get('x-auth-password') || '';
+    if (!timingSafeEqual(authHeader, env.AUTH_PASSWORD)) {
+      return jsonRes({ error: "Unauthorized" }, 401, corsHeaders);
+    }
+  }
+
+  return route.handler(request, env, corsHeaders);
+}
 
 export { verifyWebhookSignature, verifyAuthorizationHeader, isGitVersePayload, timingSafeEqual, callDeepSeek, callGitverse, handleWebhook, handleRules, handleGitverseStats, routes };

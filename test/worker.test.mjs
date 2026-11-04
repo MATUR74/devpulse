@@ -2,7 +2,7 @@
 // Запуск: npm test  →  node --test test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyWebhookSignature, verifyAuthorizationHeader, isGitVersePayload, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
+import worker, { verifyWebhookSignature, verifyAuthorizationHeader, isGitVersePayload, timingSafeEqual, handleWebhook, handleRules, routes } from '../worker/index.mjs';
 import { openapiSpec } from '../worker/openapi.mjs';
 
 // --- Вспомогательные mock D1 ------------------------------------------------
@@ -49,6 +49,21 @@ test('route table содержит все эндпоинты', () => {
   assert.ok(paths.includes('DELETE /api/rules'));
   assert.ok(paths.includes('GET /api/docs'));
   assert.ok(paths.includes('GET /api/openapi.json'));
+});
+
+test('HEAD отдаёт заголовки GET-маршрута и пустое тело', async () => {
+  const env = { AUTH_PASSWORD: 'secret', ALLOWED_ORIGIN: '*' };
+  const res = await worker.fetch(new Request('https://example.com/api/docs', { method: 'HEAD' }), env);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.equal(await res.text(), '');
+});
+
+test('HEAD на защищённом маршруте без пароля → 401', async () => {
+  const env = { AUTH_PASSWORD: 'secret', ALLOWED_ORIGIN: '*' };
+  const res = await worker.fetch(new Request('https://example.com/api/dashboard-data', { method: 'HEAD' }), env);
+  assert.equal(res.status, 401);
+  assert.equal(await res.text(), '');
 });
 
 test('OpenAPI-спека описывает все защищённые маршруты', () => {
