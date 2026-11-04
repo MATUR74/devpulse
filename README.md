@@ -118,7 +118,7 @@ curl -s https://devpulse-api.cryonics-fx.workers.dev/api/dashboard-data \
 - Команда **реально вызывает** Composio API v3.1: `GITHUB_LIST_REPOSITORIES_FOR_THE_AUTHENTICATED_USER` (read-only, без следов в GitHub).
 - Ответ пишется в лог с `source='Composio'`, карточка «Composio Agent» на дашборде показывает время последнего sync.
 - **Graceful fallback:** при любой ошибке Composio команда автоматически откатывается на DeepSeek-Unblocker (`source='DeepSeek Unblocker'`) — дашборд не ломается.
-- Конфигурация: `COMPOSIO_API_KEY` (secret), `COMPOSIO_CONNECTED_ACCOUNT_ID`, `COMPOSIO_USER_ID`, `COMPOSIO_TOOL_REPOS` (vars в `wrangler.toml`).
+- Конфигурация: `COMPOSIO_API_KEY`, `COMPOSIO_CONNECTED_ACCOUNT_ID`, `COMPOSIO_USER_ID` (Cloudflare Secrets), `COMPOSIO_TOOL_REPOS` (var в `wrangler.toml`).
 
 ## Webhook-форматы
 
