@@ -19,6 +19,10 @@ AI assistant for executives to monitor development productivity in real time. It
 
 <img src="docs/screenshots/dashboard.png" alt="DevPulse dashboard" width="100%" />
 
+**Agent at work.** `Run Composio Sync` goes through the Composio API and prints all four connected repositories — three of them private — straight into the dashboard terminal.
+
+<img src="docs/screenshots/agent-sync.png" alt="Composio agent syncing repositories" width="100%" />
+
 **Connected repositories.** Commit sources from GitHub and GitVerse, grouped by platform.
 
 <img src="docs/screenshots/repositories.png" alt="Connected repositories" width="100%" />

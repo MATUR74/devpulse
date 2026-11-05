@@ -19,6 +19,10 @@ AI-Ассистент руководителя для мониторинга п�
 
 <img src="docs/screenshots/dashboard.png" alt="Главный экран DevPulse" width="100%" />
 
+**Агент в работе.** Команда `Run Composio Sync` идёт через Composio API и выводит все четыре подключённых репозитория — три из них приватные — прямо в терминал дашборда.
+
+<img src="docs/screenshots/agent-sync.png" alt="Агент Composio синхронизирует репозитории" width="100%" />
+
 **Подключённые репозитории.** Источники коммитов из GitHub и GitVerse, сгруппированные по платформе.
 
 <img src="docs/screenshots/repositories.png" alt="Подключённые репозитории" width="100%" />
