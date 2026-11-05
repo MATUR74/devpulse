@@ -418,7 +418,20 @@ try {
   }
 
   // ── manifest + contact sheet ───────────────────────────────────────────
+  // Частичный прогон (--only) не должен терять описания остальных кадров:
+  // мёржим новые записи с уже существующим манифестом по slug.
   const manifestPath = path.join(OUT, 'manifest.json');
+  let previous = [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (Array.isArray(parsed.shots)) previous = parsed.shots;
+  } catch { /* манифеста ещё нет */ }
+
+  const merged = new Map(previous.map((s) => [s.slug, s]));
+  for (const s of manifest) merged.set(s.slug, s);
+  const order = (f) => (f.startsWith('hero/') ? 0 : f.startsWith('cards/') ? 1 : 2);
+  const allShots = [...merged.values()].sort((a, b) => order(a.file) - order(b.file) || a.file.localeCompare(b.file));
+
   fs.writeFileSync(manifestPath, JSON.stringify({
     project: 'DevPulse',
     repo: 'https://github.com/MATUR74/business-dashboard',
@@ -427,10 +440,10 @@ try {
     source: 'scripts/portfolio-shots.mjs',
     base_url: BASE,
     note: 'PNG only: PDF не поддерживает WebP. Тёмный UI всегда вставлять в рамку .shot.',
-    shots: manifest
+    shots: allShots
   }, null, 2) + '\n');
 
-  const cards = manifest.map((s) => `
+  const cards = allShots.map((s) => `
       <figure>
         <img src="${s.file}" alt="${s.title}" />
         <figcaption><b>${s.title}</b><span>${s.width}×${s.height} · ${s.file}</span></figcaption>
@@ -456,7 +469,7 @@ try {
 </head>
 <body>
   <h1>DevPulse — скриншоты для презентации</h1>
-  <p class="lead">Сгенерировано scripts/portfolio-shots.mjs · ${manifest.length} кадров · PNG</p>
+  <p class="lead">Сгенерировано scripts/portfolio-shots.mjs · ${allShots.length} кадров · PNG</p>
   <div class="grid">${cards}
   </div>
 </body>
