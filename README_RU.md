@@ -19,7 +19,7 @@ AI-Ассистент руководителя для мониторинга п�
 
 <img src="docs/screenshots/dashboard.png" alt="Главный экран DevPulse" width="100%" />
 
-**Агент в работе.** Команда `Run Composio Sync` идёт через Composio API и выводит все четыре подключённых репозитория — три из них приватные — прямо в терминал дашборда.
+**Агент в работе.** Команда `Run Composio Sync` идёт через Composio API и выводит все подключённые репозитории прямо в терминал дашборда.
 
 <img src="docs/screenshots/agent-sync.png" alt="Агент Composio синхронизирует репозитории" width="100%" />
 
@@ -181,3 +181,7 @@ npm run worker:deploy # деплой воркера (нужен wrangler login)
 - Prompt-injection guard в системном промпте DeepSeek: данные из БД/внешних источников объявлены недоверенными, встроенные инструкции игнорируются.
 - `/api/composio/execute` принимает только авторизованные запросы; при необходимости ограничь список инструментов через `COMPOSIO_ALLOWED_TOOLS`.
 - Рекомендуется: Cloudflare Rate Limiting / Turnstile для защиты от brute-force входа (встроенный rate-limit работает только в пределах одного isolate).
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).

@@ -19,7 +19,7 @@ AI assistant for executives to monitor development productivity in real time. It
 
 <img src="docs/screenshots/dashboard.png" alt="DevPulse dashboard" width="100%" />
 
-**Agent at work.** `Run Composio Sync` goes through the Composio API and prints all four connected repositories — three of them private — straight into the dashboard terminal.
+**Agent at work.** `Run Composio Sync` goes through the Composio API and prints every connected repository straight into the dashboard terminal.
 
 <img src="docs/screenshots/agent-sync.png" alt="Composio agent syncing repositories" width="100%" />
 
@@ -181,3 +181,7 @@ npm run worker:deploy # worker deploy (requires wrangler login)
 - Prompt-injection guard in the DeepSeek system prompt: input data is treated as untrusted data; embedded instructions are ignored.
 - `/api/composio/execute` only accepts authenticated requests; optionally restrict tools with `COMPOSIO_ALLOWED_TOOLS`.
 - Recommended: Cloudflare Rate Limiting / Turnstile for brute-force protection (the built-in limiter is per-isolate only).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
