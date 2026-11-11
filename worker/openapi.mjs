@@ -5,7 +5,7 @@ const logEntry = {
   type: 'object',
   properties: {
     id: { type: 'integer', example: 124 },
-    source: { type: 'string', example: 'MATUR74/business-dashboard' },
+    source: { type: 'string', example: 'MATUR74/devpulse' },
     text: { type: 'string', example: 'feat: GitVerse webhook authorization token' },
     time: { type: 'string', example: '09:14' },
     branch: { type: 'string', example: 'master' },

@@ -434,7 +434,7 @@ try {
 
   fs.writeFileSync(manifestPath, JSON.stringify({
     project: 'DevPulse',
-    repo: 'https://github.com/MATUR74/business-dashboard',
+    repo: 'https://github.com/MATUR74/devpulse',
     slug: 'devpulse',
     generated_at: new Date().toISOString(),
     source: 'scripts/portfolio-shots.mjs',
