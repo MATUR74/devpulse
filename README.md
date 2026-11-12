@@ -173,6 +173,26 @@ npm run db:init       # initialize/migrate D1 (production)
 npm run worker:deploy # worker deploy (requires wrangler login)
 ```
 
+## Testing
+
+```bash
+npm test        # node --test — Worker unit tests, no network, no Cloudflare account
+npm run lint    # eslint
+```
+
+The suite calls the Worker directly with a mock D1 binding and covers:
+
+- the route table and `HEAD` handling (a `HEAD` never returns a body);
+- the OpenAPI document being valid and covering the exposed routes;
+- `verifyWebhookSignature` — valid, invalid, missing secret, and the `sha256=` prefix;
+- constant-time comparison (`timingSafeEqual`);
+- webhook dispatch for GitHub and GitVerse payloads, including `401` on a wrong secret
+  and `503` when no secret is configured;
+- rules CRUD.
+
+Not covered: live D1 and the real Composio integration — those are checked against the
+preview deployment.
+
 ## Security
 
 - CORS restricted to `ALLOWED_ORIGIN` (set an exact origin in production, not `*`).
