@@ -64,6 +64,12 @@ AI assistant for executives to monitor development productivity in real time. It
 - **Integrations:** GitHub, GitVerse (webhooks)
 - **AI:** DeepSeek API (via cloud.ru), Composio API
 
+## RU infrastructure
+
+The LLM runs on **Cloud.ru Foundation Models** (DeepSeek-V4-Flash) — a Russian provider with data in Russia. The rest of the stack is portable: routing and `fetch` are isolated in handlers, D1 is plain SQL (→ Managed PostgreSQL), secrets already come from placeholders in `.env.example` (→ Yandex KMS), and the frontend is static.
+
+Status: **designed, not deployed** — only the LLM layer is live on a Russian provider. Substitution table and 152-ФЗ notes: [`docs/ru-substitution.md`](https://github.com/MATUR74/ai-agent-infrastructure/blob/master/docs/ru-substitution.md).
+
 ## Architecture
 
 ```

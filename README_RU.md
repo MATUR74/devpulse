@@ -64,6 +64,12 @@ AI-Ассистент руководителя для мониторинга п�
 - **Интеграции:** GitHub, GitVerse (webhooks)
 - **AI:** DeepSeek API (через cloud.ru), Composio API
 
+## Российская инфраструктура
+
+LLM работает на **Cloud.ru Foundation Models** (DeepSeek-V4-Flash) — российский провайдер, данные в РФ. Остальной стек переносим: маршрутизация и `fetch` вынесены в обработчики, D1 — обычный SQL (→ Managed PostgreSQL), секреты уже заданы через плейсхолдеры в `.env.example` (→ Yandex KMS), фронтенд статический.
+
+Статус: **спроектировано, не развёрнуто** — на российском провайдере работает только LLM-слой. Таблица замен и заметки по 152-ФЗ: [`docs/ru-substitution.md`](https://github.com/MATUR74/ai-agent-infrastructure/blob/master/docs/ru-substitution.md).
+
 ## Архитектура
 
 ```
