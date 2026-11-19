@@ -9,6 +9,8 @@
 ![Cloudflare D1](https://img.shields.io/badge/D1-SQLite-003B57?logo=sqlite&logoColor=white)
 ![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-85EA2D?logo=swagger&logoColor=black)
 
+[![CI](https://github.com/MATUR74/devpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MATUR74/devpulse/actions/workflows/ci.yml)
+
 AI-Ассистент руководителя для мониторинга продуктивности разработки в реальном времени. Собирает данные из систем контроля версий (GitHub, GitVerse), анализирует их через нейросеть (DeepSeek на Cloud.ru) и управляет интеграциями через ИИ-агента (Composio).
 
 > **Статус:** API развёрнут и работает — [Swagger UI](https://devpulse-api.cryonics-fx.workers.dev/api/docs). Фронтенд запускается локально за две минуты: `npm install && npm run dev` (см. Локальный запуск).
@@ -180,6 +182,8 @@ npm run worker:deploy # деплой воркера (нужен wrangler login)
 ```
 
 ## Тесты
+
+23 теста; CI запускает их на каждый пуш.
 
 ```bash
 npm test        # node --test — юнит-тесты Worker, без сети и без аккаунта Cloudflare

@@ -9,6 +9,8 @@
 ![Cloudflare D1](https://img.shields.io/badge/D1-SQLite-003B57?logo=sqlite&logoColor=white)
 ![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-85EA2D?logo=swagger&logoColor=black)
 
+[![CI](https://github.com/MATUR74/devpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MATUR74/devpulse/actions/workflows/ci.yml)
+
 AI assistant for executives to monitor development productivity in real time. It collects data from version-control systems (GitHub, GitVerse), analyzes it through an LLM (DeepSeek on Cloud.ru) and manages integrations via an AI agent (Composio).
 
 > **Status:** The API is live — [Swagger UI](https://devpulse-api.cryonics-fx.workers.dev/api/docs). The frontend runs locally in two minutes: `npm install && npm run dev` (see Local development).
@@ -180,6 +182,8 @@ npm run worker:deploy # worker deploy (requires wrangler login)
 ```
 
 ## Testing
+
+23 tests; CI runs them on every push.
 
 ```bash
 npm test        # node --test — Worker unit tests, no network, no Cloudflare account
