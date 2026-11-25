@@ -39,7 +39,9 @@ const INITIAL_DATA = {
 };
 
 export default function DevPulseBento() {
-  const [authPassword, setAuthPassword] = useState(localStorage.getItem('devpulse_auth') || '');
+  // Пароль храним только в памяти вкладки: localStorage — это открытый текст,
+  // и любой XSS или расширение прочитает его. После перезагрузки — вход заново.
+  const [authPassword, setAuthPassword] = useState('');
   const [tempPassword, setTempPassword] = useState('');
   const [authError, setAuthError] = useState(false);
 
@@ -61,7 +63,6 @@ export default function DevPulseBento() {
     const res = await fetch(`${API_URL}${path}`, { ...options, headers });
     if (res.status === 401) {
       setAuthError(true);
-      localStorage.removeItem('devpulse_auth');
       setAuthPassword('');
       throw new Error("Unauthorized");
     }
@@ -74,7 +75,6 @@ export default function DevPulseBento() {
       fetch(`${API_URL}/dashboard-data`, { headers: { 'x-auth-password': tempPassword } })
       .then(res => {
         if (res.ok) {
-          localStorage.setItem('devpulse_auth', tempPassword);
           setAuthPassword(tempPassword);
           setAuthError(false);
           setTempPassword('');
@@ -84,7 +84,6 @@ export default function DevPulseBento() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('devpulse_auth');
     setAuthPassword('');
     setLogs([]);
   };
