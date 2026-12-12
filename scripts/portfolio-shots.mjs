@@ -1,7 +1,7 @@
 // Пакет скриншотов для портфолио и PDF-презентации.
 //
 //   node scripts/portfolio-shots.mjs
-//   node scripts/portfolio-shots.mjs --out "D:\Desktop\presentation-pack\presentation\screenshots-devpulse"
+//   node scripts/portfolio-shots.mjs --out "./screenshots-devpulse"
 //   node scripts/portfolio-shots.mjs --only dashboard,agent-sync
 //
 // Запускает Edge в headless, логинится локальным паролем из .env,
